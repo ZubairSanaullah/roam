@@ -8,6 +8,7 @@ import { AuthScreenShell } from "@/components/auth/auth-screen-shell";
 import { formatClerkError, navigateAfterClerkAuth } from "@/components/auth/clerk-helpers";
 import { OtpInput } from "@/components/auth/otp-input";
 import { AppText, Button, Input } from "@/components/ui";
+import { posthog } from "@/config/posthog";
 
 const RESEND_SECONDS = 30;
 
@@ -110,6 +111,7 @@ export default function VerifyScreen() {
         await signUp.finalize({
           navigate: (params) => navigateAfterClerkAuth(router, params),
         });
+        posthog?.capture("sign_up_completed", { auth_method: "email_code" });
       }
       return;
     }
@@ -123,6 +125,7 @@ export default function VerifyScreen() {
         await signIn.finalize({
           navigate: (params) => navigateAfterClerkAuth(router, params),
         });
+        posthog?.capture("sign_in_completed", { auth_method: "email_code" });
       }
       return;
     }
@@ -136,6 +139,7 @@ export default function VerifyScreen() {
         await signIn.finalize({
           navigate: (params) => navigateAfterClerkAuth(router, params),
         });
+        posthog?.capture("sign_in_completed", { auth_method: "email_code_mfa" });
       }
       return;
     }
@@ -148,6 +152,7 @@ export default function VerifyScreen() {
       await signIn.finalize({
         navigate: (params) => navigateAfterClerkAuth(router, params),
       });
+      posthog?.capture("password_reset_completed");
     }
   };
 
@@ -171,6 +176,7 @@ export default function VerifyScreen() {
       await signIn.finalize({
         navigate: (params) => navigateAfterClerkAuth(router, params),
       });
+      posthog?.capture("password_reset_completed");
     }
   };
 

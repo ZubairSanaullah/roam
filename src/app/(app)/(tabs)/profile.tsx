@@ -12,6 +12,7 @@ import ShieldCheck from "lucide-react-native/icons/shield-check";
 import User from "lucide-react-native/icons/user";
 import { formatClerkError } from "@/components/auth/clerk-helpers";
 import { Alert, AppText, Badge, Button, Card, ProfileRow } from "@/components/ui";
+import { posthog } from "@/config/posthog";
 import { radius, spacing, useThemeColors } from "@/theme";
 
 export default function ProfileTabScreen() {
@@ -45,6 +46,7 @@ export default function ProfileTabScreen() {
     setSigningOut(true);
     setError(null);
     try {
+      posthog?.capture("sign_out_requested");
       await signOut();
       router.replace("/");
     } catch (err) {

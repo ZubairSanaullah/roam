@@ -8,6 +8,7 @@ export interface ChipProps {
   label: string;
   selected?: boolean;
   accent?: "lavender" | "yellow";
+  size?: "sm" | "md";
   icon?: LucideIcon;
   disabled?: boolean;
   onPress?: () => void;
@@ -23,6 +24,7 @@ export function Chip({
   label,
   selected = false,
   accent = "lavender",
+  size = "md",
   icon,
   disabled = false,
   onPress,
@@ -35,6 +37,7 @@ export function Chip({
       : "bg-lavender border border-lavender"
     : "bg-surface-gray dark:bg-surface-subtle-dark border border-border-gray dark:border-border-dark";
 
+  const sizeClass = size === "sm" ? "min-h-10 px-base" : "min-h-11 px-base";
   const textTone = selected ? "onAccent" : "primary";
 
   return (
@@ -45,7 +48,8 @@ export function Chip({
       disabled={disabled}
       onPress={onPress}
       className={[
-        "min-h-11 flex-row items-center justify-center gap-sm rounded-full px-base",
+        "flex-row items-center justify-center gap-sm rounded-full",
+        sizeClass,
         containerClass,
         className,
       ]

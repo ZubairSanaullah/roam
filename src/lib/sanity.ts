@@ -1,3 +1,4 @@
+import type { StayAmenityItem, StayCategory } from "@/data/stays";
 import type { LucideIcon } from "lucide-react-native";
 import Bath from "lucide-react-native/icons/bath";
 import Building2 from "lucide-react-native/icons/building-2";
@@ -11,7 +12,6 @@ import Utensils from "lucide-react-native/icons/utensils";
 import Waves from "lucide-react-native/icons/waves";
 import Wifi from "lucide-react-native/icons/wifi";
 import Zap from "lucide-react-native/icons/zap";
-import type { StayAmenityItem, StayCategory } from "@/data/stays";
 
 export const SANITY_PROJECT_ID =
   process.env.EXPO_PUBLIC_SANITY_PROJECT_ID || "z4fffltf";
@@ -19,7 +19,14 @@ export const SANITY_DATASET =
   process.env.EXPO_PUBLIC_SANITY_DATASET || "production";
 export const SANITY_API_VERSION = "2026-02-01";
 
-type SanityCategory = "cabins" | "beach" | "city" | "villas";
+export type SanityCategory = "cabins" | "beach" | "city" | "villas";
+
+export const CATEGORY_TO_SANITY: Record<Exclude<StayCategory, "All Stays">, SanityCategory> = {
+  Cabins: "cabins",
+  Beach: "beach",
+  City: "city",
+  Villas: "villas",
+};
 
 const CATEGORY_MAP: Record<SanityCategory, Exclude<StayCategory, "All Stays">> = {
   cabins: "Cabins",
@@ -55,8 +62,14 @@ export interface LiveStaySummary {
   ratingValue: number;
   reviewCount: number;
   pricePerNight: number;
+  petFriendly: boolean;
+  amenities: StayAmenityItem[];
   tagline: string;
   imageUri: string;
+}
+
+export interface LiveStaySummaryDto extends Omit<LiveStaySummary, "amenities"> {
+  amenitySlugs: string[];
 }
 
 export interface LiveStayImage {
@@ -114,7 +127,7 @@ export interface LiveStayDetail extends LiveStaySummary {
   staySpecificNotes: LiveStayNote[];
 }
 
-interface RawSanityStaySummary {
+export interface RawSanityStaySummary {
   _id: string;
   slug?: string;
   title?: string;
@@ -123,6 +136,8 @@ interface RawSanityStaySummary {
   rating?: number;
   reviewCount?: number;
   pricePerNight?: number;
+  petFriendly?: boolean;
+  amenities?: string[];
   tagline?: string;
   imageUrl?: string;
 }
@@ -166,7 +181,7 @@ export function withSanityImageParams(url: string, width = 1200): string {
   return `${url}${separator}auto=format&fit=max&w=${width}&q=80`;
 }
 
-function mapAmenities(
+export function mapAmenities(
   slugs: readonly string[] | undefined,
   petFriendly: boolean,
 ): StayAmenityItem[] {
@@ -181,13 +196,15 @@ function mapAmenities(
   return items;
 }
 
-async function fetchGroq<T>(
+export async function fetchGroq<T>(
   query: string,
   params?: Record<string, string | number | boolean>,
   signal?: AbortSignal,
+  options?: { useCdn?: boolean },
 ): Promise<T> {
+  const host = options?.useCdn === false ? "api.sanity.io" : "apicdn.sanity.io";
   const url = new URL(
-    `https://${SANITY_PROJECT_ID}.apicdn.sanity.io/v${SANITY_API_VERSION}/data/query/${SANITY_DATASET}`,
+    `https://${SANITY_PROJECT_ID}.${host}/v${SANITY_API_VERSION}/data/query/${SANITY_DATASET}`,
   );
   url.searchParams.set("query", query);
   if (params) {
@@ -213,6 +230,8 @@ const LIVE_STAYS_QUERY = `*[_type == "stay" && !(_id in path("drafts.**"))] | or
   rating,
   reviewCount,
   pricePerNight,
+  petFriendly,
+  amenities,
   tagline,
   "imageUrl": images[0].asset->url
 }`;
@@ -272,7 +291,7 @@ const LIVE_STAY_BY_ID_QUERY = `*[_type == "stay" && !(_id in path("drafts.**")) 
   }
 }`;
 
-function mapSummary(raw: RawSanityStaySummary): LiveStaySummary {
+export function mapSummaryDto(raw: RawSanityStaySummary): LiveStaySummaryDto {
   const ratingValue = typeof raw.rating === "number" ? raw.rating : 4.8;
   return {
     id: raw.slug || raw._id,
@@ -283,9 +302,23 @@ function mapSummary(raw: RawSanityStaySummary): LiveStaySummary {
     ratingValue,
     reviewCount: typeof raw.reviewCount === "number" ? raw.reviewCount : 0,
     pricePerNight: typeof raw.pricePerNight === "number" ? raw.pricePerNight : 0,
+    petFriendly: Boolean(raw.petFriendly),
+    amenitySlugs: raw.amenities ?? [],
     tagline: raw.tagline || "",
     imageUri: withSanityImageParams(raw.imageUrl || "", 1200),
   };
+}
+
+export function hydrateSummary(dto: LiveStaySummaryDto): LiveStaySummary {
+  const { amenitySlugs, ...rest } = dto;
+  return {
+    ...rest,
+    amenities: mapAmenities(amenitySlugs, dto.petFriendly),
+  };
+}
+
+export function mapSummary(raw: RawSanityStaySummary): LiveStaySummary {
+  return hydrateSummary(mapSummaryDto(raw));
 }
 
 export async function fetchLiveStays(signal?: AbortSignal): Promise<LiveStaySummary[]> {
@@ -342,16 +375,16 @@ export async function fetchLiveStayById(
     checkOutTime: raw.checkOutTime || "11:00 AM",
     host: raw.host?.name
       ? {
-          name: raw.host.name,
-          avatarUrl: raw.host.avatarUrl
-            ? withSanityImageParams(raw.host.avatarUrl, 300)
-            : undefined,
-          avatarAlt: raw.host.avatarAlt,
-          bio: raw.host.bio,
-          isSuperhost: Boolean(raw.host.isSuperhost),
-          responseTime: raw.host.responseTime,
-          memberSince: raw.host.memberSince,
-        }
+        name: raw.host.name,
+        avatarUrl: raw.host.avatarUrl
+          ? withSanityImageParams(raw.host.avatarUrl, 300)
+          : undefined,
+        avatarAlt: raw.host.avatarAlt,
+        bio: raw.host.bio,
+        isSuperhost: Boolean(raw.host.isSuperhost),
+        responseTime: raw.host.responseTime,
+        memberSince: raw.host.memberSince,
+      }
       : undefined,
     policies: (raw.policies ?? []).filter(
       (pol): pol is LiveStayPolicy =>

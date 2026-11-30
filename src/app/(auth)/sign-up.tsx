@@ -15,6 +15,7 @@ import {
 } from "@/components/auth/clerk-helpers";
 import { SocialAuthSection } from "@/components/auth/social-auth-section";
 import { Button, Input } from "@/components/ui";
+import { posthog } from "@/config/posthog";
 
 export default function SignUpScreen() {
   const router = useRouter();
@@ -89,6 +90,8 @@ export default function SignUpScreen() {
       await signUp.finalize({
         navigate: (params) => navigateAfterClerkAuth(router, params),
       });
+      posthog?.capture("sign_up_completed", { auth_method: "email_password" });
+      posthog?.logger.info("password sign-up completed", { auth_method: "email_password" });
       return;
     }
 

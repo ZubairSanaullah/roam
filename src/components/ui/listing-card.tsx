@@ -60,8 +60,8 @@ export function ListingCard({
         style={({ pressed }) => ({ opacity: pressed && onPress ? 0.92 : 1 })}
       >
         <View
-          className="relative h-36 w-32 overflow-hidden rounded-md bg-surface-gray dark:bg-surface-subtle-dark"
-          style={{ borderRadius: radius.md, borderCurve: "continuous" }}
+          className="h-32 w-32 overflow-hidden rounded-lg bg-surface-gray dark:bg-surface-subtle-dark"
+          style={{ borderRadius: radius.lg, borderCurve: "continuous" }}
         >
           <Image
             source={{ uri: imageUri }}
@@ -69,36 +69,41 @@ export function ListingCard({
             style={{ width: "100%", height: "100%" }}
             accessibilityLabel={title}
           />
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={favorited ? "Remove from favorites" : "Add to favorites"}
-            accessibilityState={{ selected: favorited }}
-            onPress={onToggleFavorite}
-            hitSlop={6}
-            className="absolute right-sm top-sm h-9 w-9 items-center justify-center rounded-full bg-surface-white shadow-card dark:bg-surface-elevated-dark"
-            style={({ pressed }) => ({
-              borderRadius: radius.full,
-              opacity: pressed ? 0.8 : 1,
-            })}
-          >
-            <Heart
-              size={16}
-              strokeWidth={1.85}
-              color={favorited ? colors.errorFg : colors.textPrimary}
-              fill={favorited ? colors.errorFg : "transparent"}
-            />
-          </Pressable>
         </View>
 
-        <View className="flex-1 justify-between py-xs">
+        <View className="flex-1 justify-between">
           <View className="gap-xs">
-            <AppText variant="title" numberOfLines={2}>
-              {title}
-            </AppText>
+            <View className="flex-row items-start justify-between gap-sm">
+              <AppText variant="title" numberOfLines={2} className="flex-1">
+                {title}
+              </AppText>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={favorited ? "Remove from favorites" : "Add to favorites"}
+                accessibilityState={{ selected: favorited }}
+                onPress={(event) => {
+                  event?.stopPropagation?.();
+                  onToggleFavorite?.();
+                }}
+                hitSlop={6}
+                className="h-9 w-9 items-center justify-center rounded-full bg-surface-gray dark:bg-surface-subtle-dark"
+                style={({ pressed }) => ({
+                  borderRadius: radius.full,
+                  opacity: pressed ? 0.8 : 1,
+                })}
+              >
+                <Heart
+                  size={16}
+                  strokeWidth={1.85}
+                  color={favorited ? colors.errorFg : colors.textPrimary}
+                  fill={favorited ? colors.errorFg : "transparent"}
+                />
+              </Pressable>
+            </View>
 
             <View className="flex-row items-center gap-xs">
               <AppIcon icon={MapPin} size="sm" tone="secondary" />
-              <AppText variant="caption" tone="secondary" numberOfLines={1}>
+              <AppText variant="caption" tone="secondary" numberOfLines={1} className="flex-1">
                 {location}
               </AppText>
             </View>
@@ -132,12 +137,12 @@ export function ListingCard({
             </View>
           ) : null}
 
-          <View className="flex-row items-baseline gap-xs">
-            <AppText variant="title">{pricePerNight}</AppText>
+          <AppText variant="title" numberOfLines={1}>
+            {pricePerNight}
             <AppText variant="caption" tone="secondary">
-              / night
+              {" /\u00A0night"}
             </AppText>
-          </View>
+          </AppText>
         </View>
       </Pressable>
     </Card>

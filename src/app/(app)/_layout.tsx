@@ -25,9 +25,16 @@ export default function ProtectedAppLayout() {
       <Stack.Screen
         name="stay/[id]"
         options={{
-          presentation: "formSheet",
-          sheetGrabberVisible: true,
-          sheetAllowedDetents: [0.68, 1.0],
+          presentation: "card",
+          headerShown: false,
+          contentStyle: { backgroundColor: colors.surface },
+        }}
+      />
+      <Stack.Screen
+        name="stay/[id]/ask"
+        options={{
+          presentation: "card",
+          headerShown: false,
           contentStyle: { backgroundColor: colors.surface },
         }}
       />

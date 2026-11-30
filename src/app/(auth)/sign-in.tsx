@@ -13,6 +13,7 @@ import {
 } from "@/components/auth/clerk-helpers";
 import { SocialAuthSection } from "@/components/auth/social-auth-section";
 import { AppText, Button, Input } from "@/components/ui";
+import { posthog } from "@/config/posthog";
 
 type SignInMode = "password" | "email_code";
 
@@ -93,6 +94,8 @@ export default function SignInScreen() {
       await signIn.finalize({
         navigate: (params) => navigateAfterClerkAuth(router, params),
       });
+      posthog?.capture("sign_in_completed", { auth_method: "email_password" });
+      posthog?.logger.info("password sign-in completed", { auth_method: "email_password" });
       return;
     }
 

@@ -23,6 +23,7 @@ import Waves from "lucide-react-native/icons/waves";
 import { FeaturedStayCard } from "@/components/home/featured-stay-card";
 import { NaturalSearchBar } from "@/components/home/natural-search-bar";
 import { Alert, AppIcon, AppText, Button, Card, Chip, PressableScale, RoamLogo } from "@/components/ui";
+import { posthog } from "@/config/posthog";
 import type { StayCategory } from "@/data/stays";
 import { useLiveStays } from "@/hooks/use-stays";
 import { radius, spacing, useThemeColors } from "@/theme";
@@ -79,11 +80,16 @@ export default function HomeTabScreen() {
     if (category !== selectedCategory) {
       Haptics.selectionAsync();
       setSelectedCategory(category);
+      posthog?.capture("stay_category_selected", { category });
     }
   };
 
   const handleSearchSubmit = () => {
     const trimmed = query.trim();
+    posthog?.capture("stay_search_submitted", {
+      has_query: Boolean(trimmed),
+      source: "home",
+    });
     if (trimmed) {
       router.navigate({ pathname: "/search", params: { q: trimmed } });
     } else {
@@ -252,12 +258,17 @@ export default function HomeTabScreen() {
               key={stay.id}
               stay={stay}
               index={index}
-              onPress={() =>
+              onPress={() => {
+                posthog?.capture("stay_selected", {
+                  stay_id: stay.id,
+                  stay_category: stay.category,
+                  source: "home_featured",
+                });
                 router.push({
                   pathname: "/stay/[id]",
                   params: { id: stay.id },
-                })
-              }
+                });
+              }}
             />
           ))
         )}

@@ -28,6 +28,7 @@ import {
 } from "@/components/onboarding/onboarding-chrome";
 import { ONBOARDING_SLIDES } from "@/components/onboarding/onboarding-slides";
 import { Alert, AppText, Button, GoogleIcon, RoamLogo } from "@/components/ui";
+import { posthog } from "@/config/posthog";
 import { radius, spacing } from "@/theme";
 
 const SHEET_OVERLAP = 48;
@@ -94,10 +95,12 @@ export default function OnboardingScreen() {
   };
 
   const handleGetStarted = () => {
+    posthog?.capture("onboarding_get_started");
     router.push("/sign-up");
   };
 
   const handleSkip = () => {
+    posthog?.capture("onboarding_skipped");
     router.push("/sign-in");
   };
 
