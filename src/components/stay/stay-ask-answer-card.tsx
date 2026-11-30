@@ -1,7 +1,7 @@
 import { Pressable, View } from "react-native";
 import BookOpen from "lucide-react-native/icons/book-open";
 import { AppIcon, AppText, Card } from "@/components/ui";
-import { getAskTopicMeta, type AskAnswerCard } from "@/data/stay-ask-samples";
+import { getAskTopicMeta, type AskAnswerCard } from "@/lib/ask-types";
 import { radius } from "@/theme";
 
 export interface StayAskAnswerCardProps {

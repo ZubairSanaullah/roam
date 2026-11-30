@@ -1,28 +1,36 @@
 import Constants from "expo-constants";
 import { Platform } from "react-native";
+import type { AskAnswerCard, AskTopicId } from "@/lib/ask-types";
 import {
-  fetchGroq,
   hydrateSummary,
-  mapSummary,
   type LiveStaySummary,
   type LiveStaySummaryDto,
-  type RawSanityStaySummary,
 } from "@/lib/sanity";
-import {
-  buildSanitySearchQuery,
-  mergeConstraints,
-  parseDeterministicHints,
-  type SearchRequestPayload,
-} from "@/lib/search-parser";
+import type { SearchRequestPayload } from "@/lib/search-parser";
 
 export interface SearchApiResponse {
   stays: LiveStaySummary[];
   totalCount: number;
-  usedJev: boolean;
+  usedOpenAI: boolean;
+  usedContextEndpoint: boolean;
   usedEmbeddings: boolean;
 }
 
-const API_TIMEOUT_MS = 8000;
+export interface AskStayRequestPayload {
+  stayId: string;
+  question: string;
+  topicId?: Exclude<AskTopicId, "support">;
+}
+
+export interface AskStayApiResponse {
+  cards: AskAnswerCard[];
+  stayTitle: string | null;
+  usedOpenAI: boolean;
+  usedKnowledgeBase: boolean;
+  matchedEntryIds: string[];
+}
+
+const API_TIMEOUT_MS = 45000;
 
 function getApiBaseUrl(): string {
   const configured = process.env.EXPO_PUBLIC_API_URL?.trim();
@@ -52,35 +60,15 @@ function getApiBaseUrl(): string {
   return "http://localhost:8081";
 }
 
-async function searchSanityDirectly(
-  payload: SearchRequestPayload,
-  signal?: AbortSignal,
-): Promise<SearchApiResponse> {
-  const rawQuery = typeof payload.query === "string" ? payload.query.slice(0, 300) : "";
-  const hints = parseDeterministicHints(rawQuery);
-  const constraints = mergeConstraints({ ...payload, query: rawQuery }, hints);
-  const { groq, params, usesEmbeddings } = buildSanitySearchQuery(constraints);
-
-  const rows = await fetchGroq<RawSanityStaySummary[]>(groq, params, signal, {
-    useCdn: !usesEmbeddings,
-  });
-  const stays = (rows ?? []).map(mapSummary);
-
-  return {
-    stays,
-    totalCount: stays.length,
-    usedJev: false,
-    usedEmbeddings: usesEmbeddings,
-  };
-}
-
-export async function searchStaysApi(
-  payload: SearchRequestPayload,
+async function postAuthenticatedJson<TResponse>(
+  path: string,
+  payload: unknown,
   token: string | null,
+  actionLabel: string,
   signal?: AbortSignal,
-): Promise<SearchApiResponse> {
+): Promise<TResponse> {
   if (!token) {
-    throw new Error("Sign in required to search stays.");
+    throw new Error(`Sign in required to ${actionLabel}.`);
   }
 
   const timeoutController = new AbortController();
@@ -94,7 +82,7 @@ export async function searchStaysApi(
   signal?.addEventListener("abort", forwardAbort);
 
   try {
-    const response = await fetch(`${getApiBaseUrl()}/api/search`, {
+    const response = await fetch(`${getApiBaseUrl()}${path}`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -109,39 +97,53 @@ export async function searchStaysApi(
     }
 
     if (!response.ok) {
-      if (response.status === 404 || response.status >= 502) {
-        return await searchSanityDirectly(payload, signal);
-      }
-      const message = await response.text().catch(() => "");
-      throw new Error(message || `Search failed with status ${response.status}`);
+      const errorPayload = (await response.json().catch(() => null)) as { error?: string } | null;
+      throw new Error(
+        errorPayload?.error || `Request failed with status ${response.status}`,
+      );
     }
 
-    const payloadData = (await response.json()) as {
-      stays: LiveStaySummaryDto[];
-      totalCount: number;
-      usedJev: boolean;
-      usedEmbeddings: boolean;
-    };
-
-    return {
-      ...payloadData,
-      stays: (payloadData.stays ?? []).map(hydrateSummary),
-    };
+    return (await response.json()) as TResponse;
   } catch (error) {
-    if (signal?.aborted) {
-      throw error;
-    }
-    if (
-      timedOut ||
-      error instanceof TypeError ||
-      (error instanceof Error &&
-        /network request failed|failed to fetch|aborted/i.test(error.message))
-    ) {
-      return await searchSanityDirectly(payload, signal);
+    if (timedOut && !signal?.aborted) {
+      throw new Error("Request timed out. Please try again.");
     }
     throw error;
   } finally {
     clearTimeout(timeoutId);
     signal?.removeEventListener("abort", forwardAbort);
   }
+}
+
+export async function searchStaysApi(
+  payload: SearchRequestPayload,
+  token: string | null,
+  signal?: AbortSignal,
+): Promise<SearchApiResponse> {
+  const payloadData = await postAuthenticatedJson<{
+    stays: LiveStaySummaryDto[];
+    totalCount: number;
+    usedOpenAI: boolean;
+    usedContextEndpoint: boolean;
+    usedEmbeddings: boolean;
+  }>("/api/search", payload, token, "search stays", signal);
+
+  return {
+    ...payloadData,
+    stays: (payloadData.stays ?? []).map(hydrateSummary),
+  };
+}
+
+export async function askStayPolicyApi(
+  payload: AskStayRequestPayload,
+  token: string | null,
+  signal?: AbortSignal,
+): Promise<AskStayApiResponse> {
+  return postAuthenticatedJson<AskStayApiResponse>(
+    "/api/ask",
+    payload,
+    token,
+    "ask about stay policies",
+    signal,
+  );
 }

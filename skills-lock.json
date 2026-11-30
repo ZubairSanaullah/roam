@@ -71,6 +71,20 @@
       "skillPath": "skills/content-modeling-best-practices/SKILL.md",
       "computedHash": "327f5f5e44e831a74b9541ed2dccb4df3d687f54c99de752c74e5cee9c406e7b"
     },
+    "create-agent-with-sanity-context": {
+      "source": "sanity-io/context",
+      "commit": "42726978a4a17570629583e376715ead8171d927",
+      "sourceType": "github",
+      "skillPath": "skills/create-agent-with-sanity-context/SKILL.md",
+      "computedHash": "0d213f36146cd0a30bc33f76841216bac1968e1fa2daf35e42fcc096af50323e"
+    },
+    "dial-your-context": {
+      "source": "sanity-io/context",
+      "commit": "42726978a4a17570629583e376715ead8171d927",
+      "sourceType": "github",
+      "skillPath": "skills/dial-your-context/SKILL.md",
+      "computedHash": "52e3ba2c6d58f73e801b3f054330b5abf8fa500c95a647fa632aa55e9e11fd53"
+    },
     "expo-animation": {
       "source": "expo/skills",
       "commit": "c5e536273b6b4a7a3ad5dd9d74b6098c15138b21",
@@ -112,6 +126,13 @@
       "sourceType": "github",
       "skillPath": "skills/sanity-best-practices/SKILL.md",
       "computedHash": "87f90e741e47e84de5001853314acf156fda2471cad4956f4730ea37240e591c"
+    },
+    "shape-your-agent": {
+      "source": "sanity-io/context",
+      "commit": "42726978a4a17570629583e376715ead8171d927",
+      "sourceType": "github",
+      "skillPath": "skills/shape-your-agent/SKILL.md",
+      "computedHash": "ba6ebf134a08a45531963fdae5d2b896e2b647ce425a2a665289965fda06a03e"
     }
   }
 }

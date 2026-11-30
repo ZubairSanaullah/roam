@@ -329,11 +329,13 @@ export async function fetchLiveStays(signal?: AbortSignal): Promise<LiveStaySumm
 export async function fetchLiveStayById(
   id: string,
   signal?: AbortSignal,
+  options?: { useCdn?: boolean },
 ): Promise<LiveStayDetail | null> {
   const raw = await fetchGroq<RawSanityStayDetail | null>(
     LIVE_STAY_BY_ID_QUERY,
     { id },
     signal,
+    options,
   );
   if (!raw) return null;
 
